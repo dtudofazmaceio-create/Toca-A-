@@ -110,6 +110,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--a)}
 .sty.ro{cursor:default}.sty:disabled{opacity:1}
 .sty.x{padding:6px 8px 6px 12px;font-size:13px}.sty.x button{background:none;border:0;cursor:pointer;color:var(--m);padding:0 2px;display:inline-flex}
 .stys{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.evbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.evbar b{font-size:18px}.evbar select{width:auto;max-width:100%;margin:0}
+.evl{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--l)}.evl:last-child{border-bottom:0}.evl small{color:var(--m);display:block;margin-top:2px}.evl .row{flex:0 0 auto}.evl .row>*{flex:0 0 auto}
 .rules{color:var(--m);font-size:13.5px;margin:6px 0 2px;white-space:pre-line}
 </style></head><body>
 <div id="bgl"></div><div id="app"></div><div id="print"></div><div id="toast"></div>
@@ -167,6 +169,8 @@ send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
 download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
 share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
 chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+cal:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
 copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
 palette:'<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.5-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16c3.3 0 6-2.7 6-6 0-4.9-4.5-9-10-9z"/>',
 cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
@@ -212,16 +216,33 @@ const colOf=r=>r.status=='new'?'new':r.status=='queue'?'queue':'done';
 const COLS={new:'Novos',queue:'Na fila',done:'Finalizados'};
 const key=r=>r.yt&&ytId(r.yt)?'yt:'+ytId(r.yt):(r.song+r.artist).toLowerCase().replace(/\s+/g,' ').trim();
 const link=m=>location.href.split('#')[0]+'#g='+b64e({i:G.id,t:G.tok})+(m?'&m='+m:'');
+/* ---- Eventos: cada evento tem o próprio Gist, link, configurações e pedidos ---- */
+const EVK=['gid','ev','open','styles','allSty','rules','maxp','askm','short','tables'];
+const evId=()=>'e_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const evPick=c=>{const o={};EVK.forEach(k=>{if(c[k]!==undefined)o[k]=Array.isArray(c[k])?c[k].slice():c[k]});return o};
+const evCur=()=>(S.cfg.events||[]).find(e=>e.id==S.cfg.cur);
+function evStash(){const e=evCur();if(e)Object.assign(e,evPick(S.cfg))}
+async function evMigrate(){const c=S.cfg;if(!Array.isArray(c.events)||!c.events.length){const id=evId();c.events=[{id,...evPick(c)}];c.cur=id}
+ if(!evCur())c.cur=c.events[0].id;
+ const all=await R.all();for(const r of all)if(!r.g&&c.gid){r.g=c.gid;await R.put(r)}
+ await kv.set('cfg',c)}
+async function evReqs(){S.reqs=(await R.all()).filter(r=>r.g==G.id&&G.id)}
+async function evLoad(id){readFormSafe();evStash();const e=(S.cfg.events||[]).find(x=>x.id==id);if(!e)return;
+ S.cfg.cur=id;EVK.forEach(k=>{delete S.cfg[k]});Object.assign(S.cfg,evPick(e));
+ G.id=S.cfg.gid||'';G.et='';S.fresh=new Set();S.sf='';S.q='';await evReqs();await kv.set('cfg',S.cfg);
+ setBrand();$('#main').innerHTML='';const bd=$('#bd');if(bd)bd.textContent='';go(S.sec=='ev'?'req':S.sec);sync()}
+function readFormSafe(){try{if($('#f-tok'))readForm()}catch{}}
+const evName=e=>e.ev||'Evento sem nome';
 
 function djApp(){applyTheme(S.cfg);
  $('#app').innerHTML=`<div class="shell"><nav><div class="brand"><span id="bl"></span><b>${esc(S.cfg.name||'Pedidos do DJ')}</b><i id="dot"></i></div>
- <a data-s="req">${ic('headphones',20)}<span>Pedidos</span><em id="bd"></em></a><a data-s="qr">${ic('qr',20)}<span>QR Codes</span></a><a data-s="cfg">${ic('sliders',20)}<span>Ajustes</span></a></nav><main id="main"></main></div>`;
+ <a data-s="ev">${ic('cal',20)}<span>Eventos</span></a><a data-s="req">${ic('headphones',20)}<span>Pedidos</span><em id="bd"></em></a><a data-s="qr">${ic('qr',20)}<span>QR Codes</span></a><a data-s="cfg">${ic('sliders',20)}<span>Ajustes</span></a></nav><main id="main"></main></div>`;
  $$('nav a').forEach(a=>a.onclick=()=>go(a.dataset.s));
  $('#main').onclick=onAct;$('#main').onchange=onChg;$('#main').onkeydown=e=>{if(e.key=='Enter'&&e.target.id=='f-sty'){e.preventDefault();addSty(e.target.value)}};$('#main').oninput=e=>{if(e.target.id=='f-bgo'){S.cfg.bgo=+e.target.value;$('#bgov').textContent=e.target.value+'%';applyTheme(S.cfg)}else if(e.target.id=='f-ls'){S.cfg.ls=+e.target.value;$('#lsv').textContent=e.target.value+'%';applyTheme(S.cfg)}};setBrand();
  go(S.cfg.tok&&S.cfg.gid?'req':'cfg');
  setInterval(sync,5000);sync();
 }
-function go(s){S.sec=s;$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.s==s));({req:viewReq,qr:viewQr,cfg:viewCfg})[s]()}
+function go(s){S.sec=s;$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.s==s));({ev:viewEv,req:viewReq,qr:viewQr,cfg:viewCfg})[s]()}
 
 function card(r,cnt,first){const c=colOf(r),n=cnt[key(r)];
  const B=(a,i,t,cl='')=>`<button class="sm ${cl}" data-a="${a}" data-id="${r.id}" title="${t}">${ic(i,15)}<span>${t}</span></button>`;
@@ -235,7 +256,7 @@ function card(r,cnt,first){const c=colOf(r),n=cnt[key(r)];
 
 function viewReq(){
  if(S.sec!='req')return;
- if(!$('#lists')){$('#main').innerHTML=`<div class="top"><div class="srch">${ic('search',17)}<input id="q" placeholder="Buscar música, artista ou nome" autocomplete="off"></div><button class="ib" id="bo" data-a="open"></button><button class="ib" id="bm" data-a="mute"></button><button class="ib" data-a="notif" title="Ativar notificações">${ic('bell',17)}</button></div><div class="stats" id="stats"></div><div id="lists"></div>`;
+ if(!$('#lists')){const evs=S.cfg.events||[];$('#main').innerHTML=`<div class="evbar">${ic('cal',20)}${evs.length>1?`<select id="evsel" aria-label="Evento">${evs.map(e=>`<option value="${esc(e.id)}" ${e.id==S.cfg.cur?'selected':''}>${esc(e.id==S.cfg.cur?(S.cfg.ev||'Evento sem nome'):evName(e))}</option>`).join('')}</select>`:`<b>${esc(S.cfg.ev||'Evento sem nome')}</b>`}<button class="sm" data-a="evlist">${ic('list',15)}<span>Gerenciar eventos</span></button></div>${G.id?'':'<div class="note">Este evento ainda não tem Gist. Configure em Ajustes ou crie o evento pela tela Eventos.</div>'}<div class="top"><div class="srch">${ic('search',17)}<input id="q" placeholder="Buscar música, artista ou nome" autocomplete="off"></div><button class="ib" id="bo" data-a="open"></button><button class="ib" id="bm" data-a="mute"></button><button class="ib" data-a="notif" title="Ativar notificações">${ic('bell',17)}</button></div><div class="stats" id="stats"></div><div id="lists"></div>`;
   $('#q').value=S.q||'';$('#q').oninput=e=>{S.q=e.target.value;viewReq()}}
  const all=L(),q=(S.q||'').toLowerCase().trim(),f=q?all.filter(r=>(r.song+' '+r.artist+' '+r.name+' '+(r.style||'')+' '+(r.msg||'')).toLowerCase().includes(q)):all.slice();
  const c={new:[],queue:[],done:[]},cnt={};
@@ -263,11 +284,32 @@ function onAct(e){const t=e.target.closest('button');if(!t)return;
  else if(a=='th'){readForm();S.cfg.theme=t.dataset.v;S.cfg.pc='';changed()}else if(a=='rpc'){readForm();S.cfg.pc='';changed()}else if(a=='rwhite'){readForm();cutWhite(S.cfg.logo).then(d=>{S.cfg.logo=d;changed()})}else if(a=='rlogo'){readForm();S.cfg.logo='';changed()}else if(a=='rbg'){readForm();S.cfg.bg='';changed()}else if(a=='save')saveCfg();else if(a=='mk')mkGist();else if(a=='open'){S.cfg.open=S.cfg.open===false;kv.set('cfg',S.cfg);if(G.id&&G.tok)pushCfg().then(()=>toast(S.cfg.open?'Pedidos abertos':'Pedidos fechados')).catch(()=>toast('Falha ao publicar'))}else if(a=='mute'){S.cfg.mute=!S.cfg.mute;kv.set('cfg',S.cfg)}else if(a=='csv')exportCsv();else if(a=='inst'){if(ipr)ipr.prompt();else toast('No iPhone: Compartilhar > Adicionar à Tela de Início')}else if(a=='pdf')pdfCards();else if(a=='poster')pdfPoster();
  else if(a=='sty+'){addSty(t.dataset.v!==undefined?t.dataset.v:$('#f-sty').value)}else if(a=='styall'){readForm();S.cfg.allSty=!S.cfg.allSty;changed(S.cfg.allSty?'Todos os estilos liberados':'Estilos publicados')}else if(a=='sty-'){readForm();(S.cfg.styles||[]).splice(+t.dataset.i,1);changed('Estilos publicados')}else if(a=='sf'){S.sf=t.dataset.v||''}else if(a=='bk')exportBackup();else if(a=='imp')$('#f-imp').click();
  else if(a=='cpsh'){copyTxt(shortU(S.cfg.short)||slink(G.id,G.tok)).then(ok=>toast(ok?'Link copiado':'Falha ao copiar o link'))}else if(a=='copy'){navigator.clipboard.writeText(link()).then(()=>toast('Link copiado'))}
- else if(a=='cpyt'){const r=S.reqs.find(x=>x.id==t.dataset.id),u=r&&ytU(r.yt);if(u)copyTxt(u).then(ok=>toast(ok?'Link do YouTube copiado':'Falha ao copiar o link'))}
+ else if(a=='evlist'){go('ev')}else if(a=='evcur'){go('req')}else if(a=='evgo'){evLoad(t.dataset.e)}else if(a=='evnew'){evNew()}else if(a=='evdel'){evDel(t.dataset.e)}else if(a=='cpyt'){const r=S.reqs.find(x=>x.id==t.dataset.id),u=r&&ytU(r.yt);if(u)copyTxt(u).then(ok=>toast(ok?'Link do YouTube copiado':'Falha ao copiar o link'))}
  else{const r=S.reqs.find(x=>x.id==t.dataset.id);if(r)mark(r,a)}
  viewReq()}
 function mark(r,a){if(a=='del')r.del=1;else r.status=a;r.dirty=1;S.fresh.delete(r.id);R.put(r);viewReq();sync()}
 
+function viewEv(){readFormSafe();evStash();const evs=S.cfg.events||[];
+ R.all().then(all=>{if(S.sec!='ev')return;
+ $('#main').innerHTML=`<div class="panel"><h2>${ic('cal',20)} Seus eventos</h2><p style="color:var(--m);margin:6px 0 10px">Cada evento tem o próprio link, QR Code, estilos, configurações de pedidos e painel de músicas. Toque em <b>Abrir painel</b> para trabalhar em um evento.</p>
+ ${evs.map(e=>{const n=all.filter(r=>r.g&&r.g==e.gid&&!r.del),nw=n.filter(r=>r.status=='new').length,cur=e.id==S.cfg.cur;
+  return `<div class="evl"><div><b>${esc(evName(e))}</b>${cur?'<span class="tag nx">Atual</span>':''}<small>${e.gid?`${e.open!==false?'Pedidos abertos':'Pedidos fechados'} · ${n.length} pedido${n.length==1?'':'s'}${nw?` · ${nw} novo${nw==1?'':'s'}`:''}`:'Sem Gist configurado'}</small></div>
+  <div class="row">${cur?`<button class="btn g" data-a="evcur" style="color:var(--t)">${ic('headphones',16)}Ver pedidos</button>`:`<button class="btn" data-a="evgo" data-e="${esc(e.id)}">${ic('headphones',16)}Abrir painel</button>`}${!cur&&evs.length>1?`<button class="btn g" data-a="evdel" data-e="${esc(e.id)}" title="Excluir evento">${ic('trash',16)}</button>`:''}</div></div>`}).join('')}</div>
+ <div class="panel"><h2>${ic('plus',20)} Novo evento</h2><p style="color:var(--m);margin:6px 0 10px">Usa o mesmo token do GitHub e cria um Gist só para este evento. Suas informações, tema, logo e contatos valem para todos os eventos.</p>
+ <label>Nome do evento</label><input id="ev-new" maxlength="80" placeholder="Ex.: Casamento Ana e Pedro" autocomplete="off">
+ <button class="btn" data-a="evnew">${ic('plus',16)}Criar evento</button></div>`})}
+async function evNew(){const nm=($('#ev-new')&&$('#ev-new').value.trim()||'').slice(0,80);if(!nm)return toast('Informe o nome do evento');
+ if(!G.tok)return toast('Configure o token do GitHub em Ajustes primeiro');
+ const b=$('[data-a=evnew]');if(b)b.disabled=true;
+ try{const r=await gh('POST','/gists',{description:'Pedidos do DJ — '+nm,public:false,files:{'config.json':{content:'{}'}}});
+  evStash();const id=evId();S.cfg.events.push({id,gid:r.j.id,ev:nm,open:true,styles:[],allSty:false,rules:'',maxp:0,askm:true,short:'',tables:10});
+  await kv.set('cfg',S.cfg);await evLoad(id);try{await pushCfg()}catch{}toast('Evento criado')}
+ catch(e){if(b)b.disabled=false;toast('Erro ao criar o evento ('+e.message+')')}}
+async function evDel(id){const e=(S.cfg.events||[]).find(x=>x.id==id);if(!e)return;
+ if(id==S.cfg.cur)return toast('Abra outro evento antes de excluir este');
+ if(!confirm('Excluir "'+evName(e)+'" do app? Os pedidos deste evento salvos neste aparelho serão apagados. O Gist continua na sua conta do GitHub.'))return;
+ S.cfg.events=S.cfg.events.filter(x=>x.id!=id);if(e.gid&&!S.cfg.events.some(x=>x.gid==e.gid)){for(const r of await R.all())if(r.g==e.gid)await R.del(r.id)}
+ await kv.set('cfg',S.cfg);viewEv();toast('Evento excluído')}
 function viewQr(){
  const https=location.protocol=='https:'||location.hostname=='localhost';
  $('#main').innerHTML=`<div class="panel"><h2>${ic('qr',20)} QR Code para os convidados</h2><br>
@@ -405,10 +447,10 @@ function viewCfg(){const c=S.cfg;
  $('#main').innerHTML=`<div class="panel"><h2>${ic('cloud',20)} Sincronização (GitHub Gist)</h2><br>
  <div class="note">Crie uma conta GitHub só para isso e gere um token <b>clássico</b> com apenas a permissão <b>gist</b> (GitHub → Settings → Developer settings → Tokens (classic)). Esse token vai embutido no QR Code, então nunca use o da sua conta principal.</div>
  <label>Token</label><input id="f-tok" type="password" value="${esc(c.tok)}" autocomplete="off">
- <label>ID do Gist</label><div class="row"><input id="f-gid" value="${esc(c.gid)}" placeholder="vazio = criar novo"><button class="btn g" data-a="mk" style="flex:0 0 auto;margin-bottom:12px">${ic('cloud',16)}Criar Gist</button></div></div>
+ <label>ID do Gist deste evento</label><div class="row"><input id="f-gid" value="${esc(c.gid)}" placeholder="vazio = criar novo"><button class="btn g" data-a="mk" style="flex:0 0 auto;margin-bottom:12px">${ic('cloud',16)}Criar Gist</button></div></div>
  <div class="panel"><h2>${ic('user',20)} Suas informações</h2><br>
  <label>Seu nome artístico</label><input id="f-name" value="${esc(c.name)}">
- <label>Nome do evento</label><input id="f-ev" value="${esc(c.ev)}">
+ <label>Nome do evento atual</label><input id="f-ev" value="${esc(c.ev)}">
  <label>Frase de apresentação</label><input id="f-tag" value="${esc(c.tag)}">
  <label>Instagram (@usuario ou link)</label><input id="f-ig" value="${esc(c.ig)}">
  <label>WhatsApp para contratações (DDD + número)</label><input id="f-wa" type="tel" inputmode="tel" value="${esc(c.wa)}" placeholder="Ex.: (11) 98765-4321">${c.wa&&!waNum(c.wa)?'<p style="color:var(--no);font-size:12px;margin:-8px 0 10px">Número inválido. Use DDD + número; para outro país, inclua o código (ex.: 351...).</p>':''}
@@ -433,7 +475,7 @@ function viewCfg(){const c=S.cfg;
  <label>Logomarca (aparece no app e nos cartões em PDF)</label><div class="up">${c.logo?`<span class="chip"><img src="${c.logo}" alt=""></span><button class="sm" data-a="rwhite">Remover fundo branco</button><button class="sm no" data-a="rlogo">Remover</button>`:''}<input id="f-logo" type="file" accept="image/*"></div>${c.logo?`<label>Tamanho da logomarca: <b id="lsv">${c.ls||100}%</b></label><input id="f-ls" type="range" min="50" max="250" step="10" value="${c.ls||100}"><p style="color:var(--m);font-size:12px">Vale para o sistema, a tela do convidado e os cartões em PDF. No cartão, a logo cresce até um limite e o QR Code se ajusta para caber.</p>`:''}
  <label>Plano de fundo (imagem)</label><div class="up">${c.bg?`<img class="bgp" src="${c.bg}" alt=""><button class="sm no" data-a="rbg">Remover</button>`:''}<input id="f-bg" type="file" accept="image/*"></div>${c.bg?`<label>Opacidade da imagem de fundo: <b id="bgov">${c.bgo==null?30:c.bgo}%</b></label><input id="f-bgo" type="range" min="5" max="100" step="5" value="${c.bgo==null?30:c.bgo}"><p style="color:var(--m);font-size:12px">Vale para o sistema e para os cartões em PDF. Valores altos reduzem a leitura dos textos.</p>`:''}</div>
  <div class="panel"><h2>${ic('download',20)} Aplicativo e dados</h2><br><p style="color:var(--m);margin-bottom:12px">Instale para abrir em tela cheia, como um aplicativo, e exporte o histórico de pedidos.</p><div class="row"><button class="btn g" data-a="inst">${ic('download',16)}Instalar aplicativo</button><button class="btn g" data-a="csv">${ic('file',16)}Exportar pedidos (CSV)</button></div></div>
- <div class="panel"><h2>${ic('cloud',20)} Backup global</h2><p style="color:var(--m);margin:6px 0 10px">Exporte e importe tudo em um único arquivo: token e ID do Gist, Instagram, WhatsApp, avaliação do Google, nome, frase, tema, logo, fundo, estilos musicais, aviso, limite de pedidos, mesa, mensagem de compartilhamento e configurações dos cartões.</p>
+ <div class="panel"><h2>${ic('cloud',20)} Backup global</h2><p style="color:var(--m);margin:6px 0 10px">Exporte e importe tudo em um único arquivo: token, todos os eventos com seus Gists, Instagram, WhatsApp, avaliação do Google, nome, frase, tema, logo, fundo, estilos musicais, aviso, limite de pedidos, mesa, mensagem de compartilhamento e configurações dos cartões.</p>
  <div class="note">O arquivo contém o seu token do GitHub em texto aberto. Guarde em local seguro e não envie a ninguém.</div>
  <label style="display:flex;align-items:center"><input id="bk-req" type="checkbox" checked style="width:auto;margin:0 8px 0 0;padding:0">Incluir os pedidos recebidos</label>
  <div class="row" style="margin-top:12px"><button class="btn g" data-a="bk">${ic('download',16)}Exportar backup</button><button class="btn g" data-a="imp">${ic('file',16)}Importar backup</button></div>
@@ -441,8 +483,8 @@ function viewCfg(){const c=S.cfg;
 function addSty(v){readForm();const a=S.cfg.styles=S.cfg.styles||[];
  String(v||'').split(/[,;\n]/).map(x=>x.trim().slice(0,24)).filter(Boolean).forEach(x=>{if(a.length<16&&!a.some(y=>y.toLowerCase()==x.toLowerCase()))a.push(x)});
  changed('Estilos publicados')}
-function exportBackup(){readForm();const inc=!$('#bk-req')||$('#bk-req').checked;
- const d={app:'pedidos-dj',v:1,date:new Date().toISOString(),cfg:{...S.cfg},reqs:inc?L().map(({dirty,...o})=>o):[]};
+async function exportBackup(){readForm();evStash();const inc=!$('#bk-req')||$('#bk-req').checked;
+ const d={app:'pedidos-dj',v:1,date:new Date().toISOString(),cfg:{...S.cfg},reqs:inc?(await R.all()).filter(r=>!r.del).map(({dirty,...o})=>o):[]};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
  a.download='backup-pedidos-dj-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('Backup exportado')}
 function sanCfg(d){const hd=v=>/^@?[A-Za-z0-9._]{1,40}$/.test(v||'')?v:'';
@@ -451,6 +493,7 @@ function sanCfg(d){const hd=v=>/^@?[A-Za-z0-9._]{1,40}$/.test(v||'')?v:'';
   open:d.open!==false,mute:!!d.mute,theme:TH[d.theme]?d.theme:'neon',pc:/^#[0-9a-f]{6}$/i.test(d.pc||'')?d.pc:'',
   logo:safeI(d.logo),ls:Math.min(250,Math.max(50,+d.ls||100)),bg:safeI(d.bg),bgo:d.bgo==null?30:Math.min(100,Math.max(0,+d.bgo||0)),
   phrase:SC(d.phrase,70),tables:Math.min(200,Math.max(1,+d.tables||10)),tagm:d.tagm!==false,
+  events:(Array.isArray(d.events)?d.events:[]).filter(e=>e&&/^e_[a-z0-9]{1,20}$/.test(e.id||'')).slice(0,50).map(e=>({id:e.id,gid:/^[A-Za-z0-9]{0,64}$/.test(e.gid||'')?(e.gid||''):'',ev:SC(e.ev,80),open:e.open!==false,styles:cleanSty(e.styles),allSty:!!e.allSty,rules:SC(e.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+e.maxp||0))),askm:e.askm!==false,short:shortU(e.short),tables:Math.min(200,Math.max(1,+e.tables||10))})),cur:SC(d.cur,30),
   styles:cleanSty(d.styles),allSty:!!d.allSty,askm:d.askm!==false,shm:SC(shmV(d.shm),200),short:shortU(d.short),rules:SC(d.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+d.maxp||0)))}}
 async function importBackup(f){let d;
  try{d=JSON.parse(await f.text())}catch{return toast('Erro: arquivo de backup inválido')}
@@ -458,46 +501,48 @@ async function importBackup(f){let d;
  if(!confirm('Importar o backup substitui as configurações deste aparelho (token, links, logo, estilos...). Continuar?'))return;
  try{S.cfg=sanCfg(d.cfg);await kv.set('cfg',S.cfg);G.tok=S.cfg.tok;G.id=S.cfg.gid;G.et='';
   const rq=(Array.isArray(d.reqs)?d.reqs:[]).filter(r=>r&&/^r_[A-Za-z0-9]{1,40}$/.test(r.id||'')&&String(r.song||'').trim()).slice(0,2000);
-  let n=0;for(const r of rq){if(S.reqs.some(x=>x.id==r.id))continue;
-   const o={id:r.id,song:SC(r.song,80),artist:SC(r.artist,60),name:SC(r.name,30),table:SC(r.table,6),style:SC(r.style,24),yt:ytU(r.yt),msg:SC(r.msg,140),ts:+r.ts||Date.now(),status:['new','queue','played','rejected'].includes(r.status)?r.status:'new',dirty:1};
-   S.reqs.push(o);await R.put(o);n++}
-  applyTheme(S.cfg);setBrand();go('cfg');
+  let n=0;const have=new Set((await R.all()).map(x=>x.id));for(const r of rq){if(have.has(r.id))continue;
+   const o={id:r.id,g:/^[A-Za-z0-9]{1,64}$/.test(r.g||'')?r.g:(S.cfg.gid||''),song:SC(r.song,80),artist:SC(r.artist,60),name:SC(r.name,30),table:SC(r.table,6),style:SC(r.style,24),yt:ytU(r.yt),msg:SC(r.msg,140),ts:+r.ts||Date.now(),status:['new','queue','played','rejected'].includes(r.status)?r.status:'new',dirty:1};
+   await R.put(o);n++}
+  await evMigrate();await evReqs();applyTheme(S.cfg);setBrand();go('cfg');
   toast('Backup importado'+(n?' ('+n+' pedidos)':''));
   if(G.id&&G.tok)pushCfg().then(()=>sync()).catch(()=>toast('Falha ao publicar no Gist'))}
  catch{toast('Erro ao importar o backup')}}
 async function mkGist(){G.tok=$('#f-tok').value.trim();if(!G.tok)return toast('Informe o token');
  try{const r=await gh('POST','/gists',{description:'Pedidos do DJ',public:false,files:{'config.json':{content:'{}'}}});$('#f-gid').value=r.j.id;toast('Gist criado — salve')}catch(e){toast('Erro '+e.message+' (token válido?)')}}
 function setBrand(){const b=$('#bl');if(b)b.innerHTML=S.cfg.logo?`<span class="chip"><img src="${S.cfg.logo}" alt=""></span>`:ic('headphones',22);const n=$('.brand b');if(n)n.textContent=S.cfg.name||'Pedidos do DJ'}
-function readForm(){const v=i=>{const e=$('#f-'+i);return e?e.value.trim():undefined};
+function readForm(){const og=S.cfg.gid;const v=i=>{const e=$('#f-'+i);return e?e.value.trim():undefined};
  const o={tok:v('tok'),gid:v('gid'),name:v('name'),ev:v('ev'),tag:v('tag'),ig:v('ig'),gr:v('gr'),wa:v('wa'),wam:v('wam'),shm:v('shm'),short:v('short'),rules:v('rules')},op=v('open'),mp=v('maxp'),am=v('askm');if(op!==undefined)o.open=op=='1';if(am!==undefined)o.askm=am=='1';if(mp!==undefined)o.maxp=Math.min(20,Math.max(0,Math.floor(+mp||0)));
- for(const k in o)if(o[k]!==undefined)S.cfg[k]=o[k];G.tok=S.cfg.tok||'';G.id=S.cfg.gid||''}
+ for(const k in o)if(o[k]!==undefined)S.cfg[k]=o[k];G.tok=S.cfg.tok||'';G.id=S.cfg.gid||'';if((S.cfg.gid||'')!=(og||'')){G.et='';evStash();evReqs()}}
 const pushCfg=()=>{const c=S.cfg;return gh('PATCH','/gists/'+G.id,{files:{'config.json':{content:JSON.stringify({name:c.name,ev:c.ev,tag:c.tag,ig:url(c.ig),gr:c.gr,wa:waNum(c.wa),wam:c.wam==null?WAM:c.wam,open:c.open,theme:c.theme,pc:c.pc,logo:c.logo,ls:c.ls,bg:c.bg,bgo:c.bgo,styles:c.styles||[],allSty:!!c.allSty,askm:c.askm!==false,shm:shmV(c.shm),short:shortU(c.short),rules:c.rules||'',maxp:c.maxp||0})}}})};
-async function saveCfg(){readForm();G.et='';await kv.set('cfg',S.cfg);if(!G.id||!G.tok)return toast('Informe token e Gist');
+async function saveCfg(){readForm();evStash();G.et='';await kv.set('cfg',S.cfg);if(!G.id||!G.tok)return toast('Informe token e Gist');
  try{await pushCfg();toast('Salvo e sincronizado');setBrand();sync()}catch(e){toast('Falha ao sincronizar ('+e.message+')')}}
-function changed(m){kv.set('cfg',S.cfg);applyTheme(S.cfg);setBrand();if(S.sec=='cfg')viewCfg();
+function changed(m){evStash();kv.set('cfg',S.cfg);applyTheme(S.cfg);setBrand();if(S.sec=='cfg')viewCfg();
  if(G.id&&G.tok)pushCfg().then(()=>toast(m||'Aparência publicada')).catch(()=>toast('Salva neste aparelho; falha ao publicar'))}
 async function onChg(e){const i=e.target;try{
  if(i.id=='f-bgo'){readForm();S.cfg.bgo=+i.value;return changed()}
  if(i.id=='f-ls'){readForm();S.cfg.ls=+i.value;return changed()}
  if(i.id=='f-rules'||i.id=='f-maxp'||i.id=='f-shm'||i.id=='f-short'){readForm();return kv.set('cfg',S.cfg)}
  if(i.id=='f-askm'){readForm();return changed(S.cfg.askm?'Mesa obrigatória no pedido':'Mesa não será solicitada')}
+ if(i.id=='evsel'){return evLoad(i.value)}
  if(i.id=='f-imp'){const f=i.files[0];i.value='';if(f)await importBackup(f);return}
  if(i.id=='f-pc'){readForm();S.cfg.pc=i.value;return changed()}
  if(i.id=='f-logo'&&i.files[0]){readForm();S.cfg.logo=await readImg(i.files[0],500,'image/png');return changed()}
  if(i.id=='f-bg'&&i.files[0]){readForm();S.cfg.bg=await readImg(i.files[0],1100,'image/jpeg',.6);return changed()}}catch{toast('Não foi possível ler a imagem')}}
 
 let busy=0;
-async function sync(){if(!G.id||!G.tok||busy)return;busy=1;const dot=$('#dot');
+async function sync(){if(!G.id||!G.tok||busy)return;busy=1;const dot=$('#dot'),gid=G.id;
  try{
   const dirty=S.reqs.filter(r=>r.dirty);
-  if(dirty.length){const files={};dirty.forEach(r=>{const{dirty:_,del,...o}=r;files[r.id+'.json']=del?null:{content:JSON.stringify(o)}});
+  if(dirty.length){const files={};dirty.forEach(r=>{const{dirty:_,del,g:_g,...o}=r;files[r.id+'.json']=del?null:{content:JSON.stringify(o)}});
    await gh('PATCH','/gists/'+G.id,{files});G.et='';
    for(const r of dirty){if(r.del){await R.del(r.id)}else{r.dirty=0;await R.put(r)}}S.reqs=S.reqs.filter(r=>!(r.del&&dirty.includes(r)))}
-  const res=await gh('GET','/gists/'+G.id,null,G.et);
+  const res=await gh('GET','/gists/'+gid,null,G.et);
+  if(G.id!=gid){busy=0;return}
   if(!res.nm){G.et=res.et;const rem={};let nw=[];
    for(const[n,f]of Object.entries(res.j.files)){if(!/^r_.*\.json$/.test(n))continue;try{const o=JSON.parse(f.content);rem[o.id]=o}catch{}}
    for(const o of Object.values(rem)){const l=S.reqs.find(x=>x.id==o.id);
-    if(!l){S.reqs.push(o);R.put(o);nw.push(o)}else if(!l.dirty&&l.status!=o.status){l.status=o.status;R.put(l)}}
+    if(!l){o.g=gid;S.reqs.push(o);R.put(o);nw.push(o)}else if(!l.dirty&&l.status!=o.status){l.status=o.status;R.put(l)}}
    for(const l of S.reqs.slice())if(!rem[l.id]&&!l.dirty){S.reqs.splice(S.reqs.indexOf(l),1);R.del(l.id)}
    const news=nw.filter(o=>o.status=='new');
    if(news.length){news.forEach(o=>S.fresh.add(o.id));alertNew(news)}
@@ -569,5 +614,5 @@ if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWor
 /* ================= Boot ================= */
 (async()=>{const P=new URLSearchParams(location.hash.slice(1));
  if(P.get('g')||P.get('k')){try{return await guestApp(P)}catch{return $('#app').innerHTML='<div class="gw"><p class="empty">Link inválido. Peça um novo QR Code ao DJ.</p></div>'}}
- S.cfg=(await kv.get('cfg'))||{};G.tok=S.cfg.tok||'';G.id=S.cfg.gid||'';S.reqs=await R.all();djApp()})();
+ S.cfg=(await kv.get('cfg'))||{};G.tok=S.cfg.tok||'';G.id=S.cfg.gid||'';await evMigrate();await evReqs();djApp()})();
 </script></body></html>
