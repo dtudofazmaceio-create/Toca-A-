@@ -128,12 +128,14 @@ const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').repl
 const G={tok:'',id:'',et:''};
 async function gh(m,p,b,et){const r=await fetch('https://api.github.com'+p,{method:m,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+G.tok,...(b?{'Content-Type':'application/json'}:{}),...(et?{'If-None-Match':et}:{})},body:b?JSON.stringify(b):undefined});
  if(r.status==304)return{nm:1};if(!r.ok)throw Error(r.status);return{j:await r.json(),et:r.headers.get('ETag')}}
-function toast(t){const e=$('#toast'),bad=/falha|erro|não |informe|aguarde|configure|digite|escolha|limite/i.test(t);e.innerHTML=ic(bad?'x':'okc',16)+'<span>'+esc(t)+'</span>';e.style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+function toast(t){const e=$('#toast'),bad=/falha|erro|não |inválid|informe|aguarde|configure|digite|escolha|limite/i.test(t);e.innerHTML=ic(bad?'x':'okc',16)+'<span>'+esc(t)+'</span>';e.style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
 function qr(el,text,n=140){el.innerHTML='';new QRCode(el,{text,width:n,height:n,correctLevel:QRCode.CorrectLevel.M})}
 const url=s=>!s?'':/^https?:/i.test(s)?s:'https://instagram.com/'+s.replace(/^@/,'');
 const waNum=s=>{let d=String(s||'').replace(/\D/g,'');if(d.length==10||d.length==11)d='55'+d;return d.length>=10&&d.length<=15?d:''};
 const waFmt=d=>{const m=/^55(\d{2})(\d{4,5})(\d{4})$/.exec(d||'');return m?`(${m[1]}) ${m[2]}-${m[3]}`:d?'+'+d:''};
 const WAM='Olá! Vi seu QR Code e quero um orçamento para o meu evento.';
+const SHM='Peça sua música para {dj} em {evento}! 🎶 É só abrir o link:';
+const shTxt=c=>String(c.shm==null||!String(c.shm).trim()?SHM:c.shm).replace(/\{dj\}/gi,c.name||'o DJ').replace(/\{evento\}/gi,c.ev||'a festa');
 const waUrl=(n,m)=>{const d=waNum(n);if(!d)return'';m=m==null?WAM:m;return'https://wa.me/'+d+(m?'?text='+encodeURIComponent(m):'')};
 const igH=s=>{const m=/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]+)/i.exec(s||'')||/^@?([A-Za-z0-9._]{1,40})$/.exec(s||'');return m?'@'+m[1]:''};
 const ago=ts=>{const m=Math.round((Date.now()-ts)/6e4);return m<1?'agora':m<60?m+' min':Math.floor(m/60)+'h'};
@@ -160,6 +162,7 @@ vol:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5
 volx:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>',
 send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
 download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
 copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
 palette:'<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.5-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16c3.3 0 6-2.7 6-6 0-4.9-4.5-9-10-9z"/>',
 cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
@@ -174,6 +177,10 @@ file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><pat
 wa:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path fill="currentColor" stroke="none" d="M9.4 7.4c-.4 0-.8.2-1.1.6-.7.9-.8 2.2-.3 3.3a9.5 9.5 0 0 0 4.7 4.7c1.1.5 2.4.4 3.3-.3.4-.3.6-.8.4-1.2l-.4-.9a.8.8 0 0 0-.9-.5l-1.4.3a.9.9 0 0 1-.8-.3l-1.3-1.4a.9.9 0 0 1-.2-.8l.4-1.4a.8.8 0 0 0-.4-.9l-1-.6a.9.9 0 0 0-.4-.1Z"/>',
 mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>'};
 const ic=(n,z=18)=>`<svg class="ic" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
+async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch{try{const e=document.createElement('textarea');e.value=t;e.setAttribute('readonly','');e.style.cssText='position:fixed;opacity:0';document.body.appendChild(e);e.select();const ok=document.execCommand('copy');e.remove();return ok}catch{return false}}}
+const ytId=u=>{try{const x=new URL(String(u||'').trim().replace(/^(?!https?:\/\/)/i,'https://'));if(!/^https?:$/.test(x.protocol))return'';const h=x.hostname.replace(/^(www|m|music)\./,'');let id='';
+ if(h=='youtu.be')id=x.pathname.split('/')[1];else if(h=='youtube.com'||h=='youtube-nocookie.com'){id=x.searchParams.get('v')||'';const m=x.pathname.match(/^\/(shorts|live|embed|v)\/([^/?#]+)/);if(!id&&m)id=m[2]}
+ return/^[A-Za-z0-9_-]{11}$/.test(id||'')?id:''}catch{return''}},ytU=u=>{const i=ytId(u);return i?'https://www.youtube.com/watch?v='+i:''};
 const safeU=u=>/^https?:\/\//i.test(u||'')?u:'',safeI=u=>/^data:image\/(png|jpeg|webp|gif);base64,/.test(u||'')?u:'';
 /* ---------- Temas ---------- */
 const TH={neon:{n:'Noite neon',bg:'#160d28',p:'#221541',p2:'#2e1d56',l:'#3d2a6e',t:'#f6f1ff',m:'#a597c9',a:'#ff4d8d',b:'#ffb938'},
@@ -186,7 +193,7 @@ const on=h=>lum(h)>.3?'#14101f':'#ffffff';
 const rgba=(h,a)=>`rgba(${h2r(h).join(',')},${a})`;
 const SC=(v,n)=>String(v==null?'':v).slice(0,n);
 const cleanSty=a=>(Array.isArray(a)?a:[]).map(x=>SC(x,24).trim()).filter(Boolean).filter((x,i,r)=>r.findIndex(y=>y.toLowerCase()==x.toLowerCase())==i).slice(0,16);
-const clean=c=>({...c,ig:safeU(c.ig),gr:safeU(c.gr),wa:waNum(c.wa),wam:SC(c.wam,200),logo:safeI(c.logo),bg:safeI(c.bg),theme:TH[c.theme]?c.theme:'neon',pc:/^#[0-9a-f]{6}$/i.test(c.pc||'')?c.pc:'',bgo:c.bgo==null?30:Math.min(100,Math.max(0,+c.bgo||0)),ls:Math.min(250,Math.max(50,+c.ls||100)),styles:cleanSty(c.styles),rules:SC(c.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+c.maxp||0))),allSty:!!c.allSty,askm:c.askm!==false});
+const clean=c=>({...c,ig:safeU(c.ig),gr:safeU(c.gr),wa:waNum(c.wa),wam:SC(c.wam,200),logo:safeI(c.logo),bg:safeI(c.bg),theme:TH[c.theme]?c.theme:'neon',pc:/^#[0-9a-f]{6}$/i.test(c.pc||'')?c.pc:'',bgo:c.bgo==null?30:Math.min(100,Math.max(0,+c.bgo||0)),ls:Math.min(250,Math.max(50,+c.ls||100)),styles:cleanSty(c.styles),rules:SC(c.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+c.maxp||0))),allSty:!!c.allSty,askm:c.askm!==false,shm:c.shm==null?SHM:SC(c.shm,200)});
 function applyTheme(c){const T=TH[c.theme]||TH.neon,r=document.documentElement.style,a=c.pc||T.a;
  const V={bg:T.bg,p:T.p,p2:T.p2,l:T.l,t:T.t,m:T.m,a,b:T.b,ok:T.ok||'#3ddc97',no:T.no||'#ff6b6b',ap:on(a),ab:on(T.b)};
  for(const k in V)r.setProperty('--'+k,V[k]);r.setProperty('--ls',Math.min(250,Math.max(50,+c.ls||100))/100);
@@ -199,7 +206,7 @@ const S={cfg:{},reqs:[],sec:'req',tab:'new',fresh:new Set()};
 const L=()=>S.reqs.filter(r=>!r.del);
 const colOf=r=>r.status=='new'?'new':r.status=='queue'?'queue':'done';
 const COLS={new:'Novos',queue:'Na fila',done:'Finalizados'};
-const key=r=>(r.song+r.artist).toLowerCase().replace(/\s+/g,' ').trim();
+const key=r=>r.yt&&ytId(r.yt)?'yt:'+ytId(r.yt):(r.song+r.artist).toLowerCase().replace(/\s+/g,' ').trim();
 const link=m=>location.href.split('#')[0]+'#g='+b64e({i:G.id,t:G.tok})+(m?'&m='+m:'');
 
 function djApp(){applyTheme(S.cfg);
@@ -219,8 +226,8 @@ function card(r,cnt,first){const c=colOf(r),n=cnt[key(r)];
  :B('new','undo','Reabrir')+B('del','trash','Apagar','no');
  return `<div class="card s-${esc(r.status)} ${S.fresh.has(r.id)?'fresh':''}"><div class="ct"><h4>${esc(r.song)}</h4>${n>1&&c!='done'?`<span class="tag">×${n}</span>`:''}${first?'<span class="tag nx">Próxima</span>':''}</div>
  <p class="ar">${esc(r.artist||'Artista não informado')}</p>
- <div class="meta"><span>${ic('user',13)}${esc(r.name||'Anônimo')}</span>${r.style?`<span>${ic('music',13)}${esc(r.style)}</span>`:''}${r.table?`<span>${ic('pin',13)}Mesa ${esc(r.table)}</span>`:''}<span>${ic('clock',13)}${ago(r.ts)}</span>${c=='done'?`<span class="st ${esc(r.status)}">${esc(LB[r.status]||'')}</span>`:''}</div>
- <div class="act">${b}<a class="sm" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(r.song+' '+r.artist)}" style="text-decoration:none;color:inherit" title="Buscar no YouTube">${ic('search',15)}<span>Buscar</span></a></div></div>`}
+ <div class="meta"><span>${ic('user',13)}${esc(r.name||'Anônimo')}</span>${r.style?`<span>${ic('music',13)}${esc(r.style)}</span>`:''}${r.table?`<span>${ic('pin',13)}Mesa ${esc(r.table)}</span>`:''}${ytU(r.yt)?`<span>${ic('play',13)}Link do YouTube</span>`:''}<span>${ic('clock',13)}${ago(r.ts)}</span>${c=='done'?`<span class="st ${esc(r.status)}">${esc(LB[r.status]||'')}</span>`:''}</div>
+ <div class="act">${b}${ytU(r.yt)?`<a class="sm ok" target="_blank" rel="noopener" href="${esc(ytU(r.yt))}" style="text-decoration:none" title="Abrir o link enviado pelo convidado">${ic('play',15)}<span>Abrir no YouTube</span></a>${B('cpyt','copy','Copiar link')}`:`<a class="sm" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(r.song+' '+r.artist)}" style="text-decoration:none;color:inherit" title="Buscar no YouTube">${ic('search',15)}<span>Buscar</span></a>`}</div></div>`}
 
 function viewReq(){
  if(S.sec!='req')return;
@@ -242,7 +249,7 @@ function viewReq(){
  <div class="cols">${Object.keys(COLS).map(k=>`<section class="${S.tab==k?'on':''}"><h3>${COLS[k]}<b>${c[k].length}</b>${k=='done'&&c.done.length?`<button class="sm" data-a="clr">${ic('trash',14)}Limpar</button>`:''}</h3>${c[k].map((r,i)=>card(r,cnt,k=='queue'&&i==0)).join('')||`<div class="empty">${ic('inbox',26)}<br>Nada por aqui ainda</div>`}</section>`).join('')}</div>`;
 }
 function exportCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const rows=[['Data','Música','Artista','Estilo','Nome','Mesa','Situação'],...L().sort((a,b)=>a.ts-b.ts).map(r=>[new Date(r.ts).toLocaleString('pt-BR'),r.song,r.artist,r.style,r.name,r.table,LB[r.status]||r.status])];
+ const rows=[['Data','Música','Artista','Estilo','Nome','Mesa','YouTube','Situação'],...L().sort((a,b)=>a.ts-b.ts).map(r=>[new Date(r.ts).toLocaleString('pt-BR'),r.song,r.artist,r.style,r.name,r.table,ytU(r.yt),LB[r.status]||r.status])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));a.download='pedidos.csv';a.click()}
 function onAct(e){const t=e.target.closest('button');if(!t)return;
  if(t.dataset.t){S.tab=t.dataset.t;return viewReq()}
@@ -252,6 +259,7 @@ function onAct(e){const t=e.target.closest('button');if(!t)return;
  else if(a=='th'){readForm();S.cfg.theme=t.dataset.v;S.cfg.pc='';changed()}else if(a=='rpc'){readForm();S.cfg.pc='';changed()}else if(a=='rwhite'){readForm();cutWhite(S.cfg.logo).then(d=>{S.cfg.logo=d;changed()})}else if(a=='rlogo'){readForm();S.cfg.logo='';changed()}else if(a=='rbg'){readForm();S.cfg.bg='';changed()}else if(a=='save')saveCfg();else if(a=='mk')mkGist();else if(a=='open'){S.cfg.open=S.cfg.open===false;kv.set('cfg',S.cfg);if(G.id&&G.tok)pushCfg().then(()=>toast(S.cfg.open?'Pedidos abertos':'Pedidos fechados')).catch(()=>toast('Falha ao publicar'))}else if(a=='mute'){S.cfg.mute=!S.cfg.mute;kv.set('cfg',S.cfg)}else if(a=='csv')exportCsv();else if(a=='inst'){if(ipr)ipr.prompt();else toast('No iPhone: Compartilhar > Adicionar à Tela de Início')}else if(a=='pdf')pdfCards();else if(a=='poster')pdfPoster();
  else if(a=='sty+'){addSty(t.dataset.v!==undefined?t.dataset.v:$('#f-sty').value)}else if(a=='styall'){readForm();S.cfg.allSty=!S.cfg.allSty;changed(S.cfg.allSty?'Todos os estilos liberados':'Estilos publicados')}else if(a=='sty-'){readForm();(S.cfg.styles||[]).splice(+t.dataset.i,1);changed('Estilos publicados')}else if(a=='sf'){S.sf=t.dataset.v||''}else if(a=='bk')exportBackup();else if(a=='imp')$('#f-imp').click();
  else if(a=='copy'){navigator.clipboard.writeText(link()).then(()=>toast('Link copiado'))}
+ else if(a=='cpyt'){const r=S.reqs.find(x=>x.id==t.dataset.id),u=r&&ytU(r.yt);if(u)copyTxt(u).then(ok=>toast(ok?'Link do YouTube copiado':'Falha ao copiar o link'))}
  else{const r=S.reqs.find(x=>x.id==t.dataset.id);if(r)mark(r,a)}
  viewReq()}
 function mark(r,a){if(a=='del')r.del=1;else r.status=a;r.dirty=1;S.fresh.delete(r.id);R.put(r);viewReq();sync()}
@@ -401,6 +409,7 @@ function viewCfg(){const c=S.cfg;
  <label>Instagram (@usuario ou link)</label><input id="f-ig" value="${esc(c.ig)}">
  <label>WhatsApp para contratações (DDD + número)</label><input id="f-wa" type="tel" inputmode="tel" value="${esc(c.wa)}" placeholder="Ex.: (11) 98765-4321">${c.wa&&!waNum(c.wa)?'<p style="color:var(--no);font-size:12px;margin:-8px 0 10px">Número inválido. Use DDD + número; para outro país, inclua o código (ex.: 351...).</p>':''}
  <label>Mensagem que já vem escrita no WhatsApp</label><input id="f-wam" maxlength="200" value="${esc(c.wam==null?WAM:c.wam)}">
+ <label>Mensagem de compartilhamento (o convidado envia aos amigos)</label><textarea id="f-shm" rows="2" maxlength="200">${esc(c.shm==null?SHM:c.shm)}</textarea><p style="color:var(--m);font-size:12px;margin:-8px 0 10px">Use {dj} para o seu nome e {evento} para o nome do evento. O link da festa é adicionado no final automaticamente.</p>
  <label>Link de avaliação do Google</label><input id="f-gr" value="${esc(c.gr)}" placeholder="https://g.page/r/.../review">
  <label>Pedidos</label><select id="f-open"><option value="1" ${c.open!==false?'selected':''}>Abertos</option><option value="0" ${c.open===false?'selected':''}>Fechados</option></select>
  <div class="row"><button class="btn" data-a="save">${ic('check',16)}Salvar e sincronizar</button><button class="btn g" data-a="notif">${ic('bell',16)}Ativar alertas</button></div></div>
@@ -419,7 +428,7 @@ function viewCfg(){const c=S.cfg;
  <label>Logomarca (aparece no app e nos cartões em PDF)</label><div class="up">${c.logo?`<span class="chip"><img src="${c.logo}" alt=""></span><button class="sm" data-a="rwhite">Remover fundo branco</button><button class="sm no" data-a="rlogo">Remover</button>`:''}<input id="f-logo" type="file" accept="image/*"></div>${c.logo?`<label>Tamanho da logomarca: <b id="lsv">${c.ls||100}%</b></label><input id="f-ls" type="range" min="50" max="250" step="10" value="${c.ls||100}"><p style="color:var(--m);font-size:12px">Vale para o sistema, a tela do convidado e os cartões em PDF. No cartão, a logo cresce até um limite e o QR Code se ajusta para caber.</p>`:''}
  <label>Plano de fundo (imagem)</label><div class="up">${c.bg?`<img class="bgp" src="${c.bg}" alt=""><button class="sm no" data-a="rbg">Remover</button>`:''}<input id="f-bg" type="file" accept="image/*"></div>${c.bg?`<label>Opacidade da imagem de fundo: <b id="bgov">${c.bgo==null?30:c.bgo}%</b></label><input id="f-bgo" type="range" min="5" max="100" step="5" value="${c.bgo==null?30:c.bgo}"><p style="color:var(--m);font-size:12px">Vale para o sistema e para os cartões em PDF. Valores altos reduzem a leitura dos textos.</p>`:''}</div>
  <div class="panel"><h2>${ic('download',20)} Aplicativo e dados</h2><br><p style="color:var(--m);margin-bottom:12px">Instale para abrir em tela cheia, como um aplicativo, e exporte o histórico de pedidos.</p><div class="row"><button class="btn g" data-a="inst">${ic('download',16)}Instalar aplicativo</button><button class="btn g" data-a="csv">${ic('file',16)}Exportar pedidos (CSV)</button></div></div>
- <div class="panel"><h2>${ic('cloud',20)} Backup global</h2><p style="color:var(--m);margin:6px 0 10px">Exporte e importe tudo em um único arquivo: token e ID do Gist, Instagram, WhatsApp, avaliação do Google, nome, frase, tema, logo, fundo, estilos musicais, aviso, limite de pedidos, mesa e configurações dos cartões.</p>
+ <div class="panel"><h2>${ic('cloud',20)} Backup global</h2><p style="color:var(--m);margin:6px 0 10px">Exporte e importe tudo em um único arquivo: token e ID do Gist, Instagram, WhatsApp, avaliação do Google, nome, frase, tema, logo, fundo, estilos musicais, aviso, limite de pedidos, mesa, mensagem de compartilhamento e configurações dos cartões.</p>
  <div class="note">O arquivo contém o seu token do GitHub em texto aberto. Guarde em local seguro e não envie a ninguém.</div>
  <label style="display:flex;align-items:center"><input id="bk-req" type="checkbox" checked style="width:auto;margin:0 8px 0 0;padding:0">Incluir os pedidos recebidos</label>
  <div class="row" style="margin-top:12px"><button class="btn g" data-a="bk">${ic('download',16)}Exportar backup</button><button class="btn g" data-a="imp">${ic('file',16)}Importar backup</button></div>
@@ -437,7 +446,7 @@ function sanCfg(d){const hd=v=>/^@?[A-Za-z0-9._]{1,40}$/.test(v||'')?v:'';
   open:d.open!==false,mute:!!d.mute,theme:TH[d.theme]?d.theme:'neon',pc:/^#[0-9a-f]{6}$/i.test(d.pc||'')?d.pc:'',
   logo:safeI(d.logo),ls:Math.min(250,Math.max(50,+d.ls||100)),bg:safeI(d.bg),bgo:d.bgo==null?30:Math.min(100,Math.max(0,+d.bgo||0)),
   phrase:SC(d.phrase,70),tables:Math.min(200,Math.max(1,+d.tables||10)),tagm:d.tagm!==false,
-  styles:cleanSty(d.styles),allSty:!!d.allSty,askm:d.askm!==false,rules:SC(d.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+d.maxp||0)))}}
+  styles:cleanSty(d.styles),allSty:!!d.allSty,askm:d.askm!==false,shm:d.shm==null?SHM:SC(d.shm,200),rules:SC(d.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+d.maxp||0)))}}
 async function importBackup(f){let d;
  try{d=JSON.parse(await f.text())}catch{return toast('Erro: arquivo de backup inválido')}
  if(!d||d.app!='pedidos-dj'||!d.cfg||typeof d.cfg!='object')return toast('Erro: este arquivo não é um backup do sistema');
@@ -445,7 +454,7 @@ async function importBackup(f){let d;
  try{S.cfg=sanCfg(d.cfg);await kv.set('cfg',S.cfg);G.tok=S.cfg.tok;G.id=S.cfg.gid;G.et='';
   const rq=(Array.isArray(d.reqs)?d.reqs:[]).filter(r=>r&&/^r_[A-Za-z0-9]{1,40}$/.test(r.id||'')&&String(r.song||'').trim()).slice(0,2000);
   let n=0;for(const r of rq){if(S.reqs.some(x=>x.id==r.id))continue;
-   const o={id:r.id,song:SC(r.song,80),artist:SC(r.artist,60),name:SC(r.name,30),table:SC(r.table,6),style:SC(r.style,24),ts:+r.ts||Date.now(),status:['new','queue','played','rejected'].includes(r.status)?r.status:'new',dirty:1};
+   const o={id:r.id,song:SC(r.song,80),artist:SC(r.artist,60),name:SC(r.name,30),table:SC(r.table,6),style:SC(r.style,24),yt:ytU(r.yt),ts:+r.ts||Date.now(),status:['new','queue','played','rejected'].includes(r.status)?r.status:'new',dirty:1};
    S.reqs.push(o);await R.put(o);n++}
   applyTheme(S.cfg);setBrand();go('cfg');
   toast('Backup importado'+(n?' ('+n+' pedidos)':''));
@@ -455,9 +464,9 @@ async function mkGist(){G.tok=$('#f-tok').value.trim();if(!G.tok)return toast('I
  try{const r=await gh('POST','/gists',{description:'Pedidos do DJ',public:false,files:{'config.json':{content:'{}'}}});$('#f-gid').value=r.j.id;toast('Gist criado — salve')}catch(e){toast('Erro '+e.message+' (token válido?)')}}
 function setBrand(){const b=$('#bl');if(b)b.innerHTML=S.cfg.logo?`<span class="chip"><img src="${S.cfg.logo}" alt=""></span>`:ic('headphones',22);const n=$('.brand b');if(n)n.textContent=S.cfg.name||'Pedidos do DJ'}
 function readForm(){const v=i=>{const e=$('#f-'+i);return e?e.value.trim():undefined};
- const o={tok:v('tok'),gid:v('gid'),name:v('name'),ev:v('ev'),tag:v('tag'),ig:v('ig'),gr:v('gr'),wa:v('wa'),wam:v('wam'),rules:v('rules')},op=v('open'),mp=v('maxp'),am=v('askm');if(op!==undefined)o.open=op=='1';if(am!==undefined)o.askm=am=='1';if(mp!==undefined)o.maxp=Math.min(20,Math.max(0,Math.floor(+mp||0)));
+ const o={tok:v('tok'),gid:v('gid'),name:v('name'),ev:v('ev'),tag:v('tag'),ig:v('ig'),gr:v('gr'),wa:v('wa'),wam:v('wam'),shm:v('shm'),rules:v('rules')},op=v('open'),mp=v('maxp'),am=v('askm');if(op!==undefined)o.open=op=='1';if(am!==undefined)o.askm=am=='1';if(mp!==undefined)o.maxp=Math.min(20,Math.max(0,Math.floor(+mp||0)));
  for(const k in o)if(o[k]!==undefined)S.cfg[k]=o[k];G.tok=S.cfg.tok||'';G.id=S.cfg.gid||''}
-const pushCfg=()=>{const c=S.cfg;return gh('PATCH','/gists/'+G.id,{files:{'config.json':{content:JSON.stringify({name:c.name,ev:c.ev,tag:c.tag,ig:url(c.ig),gr:c.gr,wa:waNum(c.wa),wam:c.wam==null?WAM:c.wam,open:c.open,theme:c.theme,pc:c.pc,logo:c.logo,ls:c.ls,bg:c.bg,bgo:c.bgo,styles:c.styles||[],allSty:!!c.allSty,askm:c.askm!==false,rules:c.rules||'',maxp:c.maxp||0})}}})};
+const pushCfg=()=>{const c=S.cfg;return gh('PATCH','/gists/'+G.id,{files:{'config.json':{content:JSON.stringify({name:c.name,ev:c.ev,tag:c.tag,ig:url(c.ig),gr:c.gr,wa:waNum(c.wa),wam:c.wam==null?WAM:c.wam,open:c.open,theme:c.theme,pc:c.pc,logo:c.logo,ls:c.ls,bg:c.bg,bgo:c.bgo,styles:c.styles||[],allSty:!!c.allSty,askm:c.askm!==false,shm:c.shm==null?SHM:c.shm,rules:c.rules||'',maxp:c.maxp||0})}}})};
 async function saveCfg(){readForm();G.et='';await kv.set('cfg',S.cfg);if(!G.id||!G.tok)return toast('Informe token e Gist');
  try{await pushCfg();toast('Salvo e sincronizado');setBrand();sync()}catch(e){toast('Falha ao sincronizar ('+e.message+')')}}
 function changed(m){kv.set('cfg',S.cfg);applyTheme(S.cfg);setBrand();if(S.sec=='cfg')viewCfg();
@@ -465,7 +474,7 @@ function changed(m){kv.set('cfg',S.cfg);applyTheme(S.cfg);setBrand();if(S.sec=='
 async function onChg(e){const i=e.target;try{
  if(i.id=='f-bgo'){readForm();S.cfg.bgo=+i.value;return changed()}
  if(i.id=='f-ls'){readForm();S.cfg.ls=+i.value;return changed()}
- if(i.id=='f-rules'||i.id=='f-maxp'){readForm();return kv.set('cfg',S.cfg)}
+ if(i.id=='f-rules'||i.id=='f-maxp'||i.id=='f-shm'){readForm();return kv.set('cfg',S.cfg)}
  if(i.id=='f-askm'){readForm();return changed(S.cfg.askm?'Mesa obrigatória no pedido':'Mesa não será solicitada')}
  if(i.id=='f-imp'){const f=i.files[0];i.value='';if(f)await importBackup(f);return}
  if(i.id=='f-pc'){readForm();S.cfg.pc=i.value;return changed()}
@@ -494,6 +503,9 @@ function alertNew(a){beep();navigator.vibrate&&navigator.vibrate([200,100,200]);
  if('Notification'in window&&Notification.permission=='granted'){try{new Notification((a.length>1?a.length+' novos pedidos':'Novo pedido'),{body:a[0].song+(a[0].artist?' — '+a[0].artist:'')})}catch{}}}
 
 /* ================= CONVIDADO ================= */
+async function ytInfo(u){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000);
+ try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u),{signal:ac.signal});if(!r.ok)return{};const j=await r.json();
+  return{title:SC(j.title,80),author:SC(String(j.author_name||'').replace(/\s*-\s*Topic$|VEVO$/i,''),60)}}catch{return{}}finally{clearTimeout(t)}}
 async function guestApp(P){
  const o=b64d(P.get('g'));G.tok=o.t;G.id=o.i;const mesa=P.get('m')||'';
  let cfg=clean((await kv.get('gcfg'))||{}),mine=(await kv.get('mine'))||[],last='',lt=(await kv.get('last'))||0,ready=!!cfg.name,sending=0;
@@ -509,25 +521,31 @@ async function guestApp(P){
   $('#app').innerHTML=`<div class="gw"><div class="hero">${cfg.logo?`<img class="lg" src="${cfg.logo}" alt="">`:''}${cfg.ev?`<div class="ev">${esc(cfg.ev)}</div>`:''}
   ${ready?`<h1>${esc(cfg.name||'DJ')}</h1><p>${esc(cfg.tag||'Escolha a próxima música da pista.')}</p>`:'<div class="sk" style="width:60%;height:34px;margin:8px auto"></div><div class="sk" style="width:80%;height:16px;margin:12px auto"></div>'}
   <div style="margin-top:14px"><span class="badge">${open?'<i class="live"></i>Pedidos abertos':ic('lock',14)+'Pedidos fechados'}</span></div></div>
-  ${sp}<div class="panel" style="max-width:none">${open?`<h3>${ic('music',20)} Qual música você quer ouvir?</h3><br>${F('s','Música *','music',80)}${F('a','Artista','mic',60)}${F('n','Seu nome','user',30)}${!am?'':mesa?`<span class="pill">${ic('pin',15)}Mesa ${esc(mesa)}</span>`:F('m','Mesa *','pin',6)}<button class="btn w" id="send">${ic('send',18)}Enviar pedido</button>`:`<h3>${ic('lock',20)} Pedidos fechados</h3><p style="color:var(--m);margin-top:6px">Volte em breve. O DJ abre os pedidos durante o evento.</p>`}</div>
+  ${sp}<div class="panel" style="max-width:none">${open?`<h3>${ic('music',20)} Qual música você quer ouvir?</h3><br>${F('s','Nome da música','music',80)}${F('a','Artista','mic',60)}${F('y','Não sabe o nome? Cole o link do YouTube','play',300)}${F('n','Seu nome','user',30)}${!am?'':mesa?`<span class="pill">${ic('pin',15)}Mesa ${esc(mesa)}</span>`:F('m','Mesa *','pin',6)}<button class="btn w" id="send">${ic('send',18)}Enviar pedido</button><button class="btn g w" id="shr" style="margin-top:10px;color:var(--t)">${ic('share',18)}Compartilhar com amigos</button>`:`<h3>${ic('lock',20)} Pedidos fechados</h3><p style="color:var(--m);margin-top:6px">Volte em breve. O DJ abre os pedidos durante o evento.</p>`}</div>
   ${my().length?`<div class="panel" style="max-width:none"><h3>${ic('list',20)} Seus pedidos</h3>${my().map(m=>`<div class="li"><span><b>${esc(m.song)}</b><br><small style="color:var(--m)">${esc(m.artist)}</small></span><span class="st ${esc(m.status)}">${ic(SI[m.status]||'clock',14)}${esc(LB[m.status]||'')}</span></div>`).join('')}</div>`:''}
   ${cfg.ig?`<div class="panel gs" style="max-width:none"><div class="qb" id="qi"></div><div><h3>${ic('ig',18)} Me siga</h3><p style="color:var(--m)">Fotos e agenda de eventos</p><br><a class="btn" href="${esc(cfg.ig)}" target="_blank" rel="noopener">${ic('ig',16)}Abrir Instagram</a></div></div>`:''}
   ${cfg.wa?`<div class="panel gs" style="max-width:none"><div class="qb" id="qw"></div><div><h3>${ic('wa',18)} Contrate para o seu evento</h3><p style="color:var(--m)">Fale direto comigo pelo WhatsApp</p><br><a class="btn" href="${esc(waUrl(cfg.wa,cfg.wam))}" target="_blank" rel="noopener">${ic('wa',16)}Chamar no WhatsApp</a></div></div>`:''}
   ${cfg.gr?`<div class="panel gs" style="max-width:none"><div class="qb" id="qg"></div><div><h3>${ic('star',18)} Gostou da festa?</h3><p style="color:var(--m)">Sua avaliação ajuda muito</p><br><a class="btn" href="${esc(cfg.gr)}" target="_blank" rel="noopener">${ic('star',16)}Avaliar no Google</a></div></div>`:''}</div>`;
   $$('input').forEach((i,k)=>{if(vals[k])i.value=vals[k]});
   if(cfg.ig)qr($('#qi'),cfg.ig,96);if(cfg.wa)qr($('#qw'),waUrl(cfg.wa,cfg.wam),96);if(cfg.gr)qr($('#qg'),cfg.gr,96);
-  const b=$('#send');if(b)b.onclick=send}
- async function send(){const song=$('#s').value.trim();if(!song)return toast('Digite o nome da música');
+  const b=$('#send');if(b)b.onclick=send;const sh=$('#shr');if(sh)sh.onclick=share}
+ async function share(){const u=location.href.split('#')[0]+'#g='+b64e({i:G.id,t:G.tok}),t=shTxt(cfg),full=t+'\n'+u;
+  if(navigator.share){try{await navigator.share({title:cfg.ev||cfg.name||'Pedidos de música',text:full});return}catch(e){if(e&&e.name=='AbortError')return}}
+  try{await navigator.clipboard.writeText(full);toast('Mensagem e link copiados. Cole para os amigos!')}catch{window.open('https://wa.me/?text='+encodeURIComponent(full),'_blank','noopener')}}
+ async function send(){let song=$('#s').value.trim(),artist=$('#a').value.trim();const yr=$('#y')?$('#y').value.trim():'',yt=yr?ytU(yr):'';
+  if(yr&&!yt)return toast('Link do YouTube inválido. Copie o link do vídeo e cole aqui.');
+  if(!song&&!yt)return toast('Digite o nome da música ou cole o link do YouTube');
   const am=cfg.askm!==false,tb=mesa||($('#m')?$('#m').value.trim():'');
   if(!cfg.allSty&&cfg.styles.length&&!sel)return toast('Escolha o estilo da música');
   if(am&&!tb)return toast('Informe o número da sua mesa');
   const lim=+cfg.maxp||0;if(lim&&my().filter(m=>m.status!='rejected').length>=lim)return toast('Limite de '+lim+' pedidos por pessoa atingido');
   if(Date.now()-lt<30000)return toast('Aguarde alguns segundos para pedir outra');
-  const id='r_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const r={id,song:song.slice(0,80),artist:$('#a').value.trim().slice(0,60),name:$('#n').value.trim().slice(0,30),table:(am?tb:mesa).slice(0,6),ts:Date.now(),status:'new',style:cfg.allSty?'':sel};
   sending=1;$('#send').disabled=true;
+  if(yt&&!song){const t=await ytInfo(yt);song=t.title||'Música pelo link do YouTube';if(!artist&&t.author)artist=t.author}
+  const id='r_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const r={id,song:song.slice(0,80),artist:artist.slice(0,60),yt,name:$('#n').value.trim().slice(0,30),table:(am?tb:mesa).slice(0,6),ts:Date.now(),status:'new',style:cfg.allSty?'':sel};
   try{await gh('PATCH','/gists/'+G.id,{files:{[id+'.json']:{content:JSON.stringify(r)}}});
-   mine.unshift({id,song:r.song,artist:r.artist,style:r.style,g:G.id,status:'new'});lt=Date.now();await kv.set('mine',mine);await kv.set('last',lt);
+   mine.unshift({id,song:r.song,artist:r.artist,style:r.style,yt,g:G.id,status:'new'});lt=Date.now();await kv.set('mine',mine);await kv.set('last',lt);
    navigator.vibrate&&navigator.vibrate(40);$$('input').forEach(i=>i.value='');last='';sending=0;sel='';draw();toast('Pedido enviado!')}
   catch{sending=0;toast('Não foi possível enviar. Tente de novo.');$('#send').disabled=false}}
  async function load(){try{const r=await gh('GET','/gists/'+G.id,null,G.et);if(r.nm)return;G.et=r.et;const f=r.j.files;
