@@ -186,7 +186,7 @@ const on=h=>lum(h)>.3?'#14101f':'#ffffff';
 const rgba=(h,a)=>`rgba(${h2r(h).join(',')},${a})`;
 const SC=(v,n)=>String(v==null?'':v).slice(0,n);
 const cleanSty=a=>(Array.isArray(a)?a:[]).map(x=>SC(x,24).trim()).filter(Boolean).filter((x,i,r)=>r.findIndex(y=>y.toLowerCase()==x.toLowerCase())==i).slice(0,16);
-const clean=c=>({...c,ig:safeU(c.ig),gr:safeU(c.gr),wa:waNum(c.wa),wam:SC(c.wam,200),logo:safeI(c.logo),bg:safeI(c.bg),theme:TH[c.theme]?c.theme:'neon',pc:/^#[0-9a-f]{6}$/i.test(c.pc||'')?c.pc:'',bgo:c.bgo==null?30:Math.min(100,Math.max(0,+c.bgo||0)),ls:Math.min(250,Math.max(50,+c.ls||100)),styles:cleanSty(c.styles),rules:SC(c.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+c.maxp||0)))});
+const clean=c=>({...c,ig:safeU(c.ig),gr:safeU(c.gr),wa:waNum(c.wa),wam:SC(c.wam,200),logo:safeI(c.logo),bg:safeI(c.bg),theme:TH[c.theme]?c.theme:'neon',pc:/^#[0-9a-f]{6}$/i.test(c.pc||'')?c.pc:'',bgo:c.bgo==null?30:Math.min(100,Math.max(0,+c.bgo||0)),ls:Math.min(250,Math.max(50,+c.ls||100)),styles:cleanSty(c.styles),rules:SC(c.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+c.maxp||0))),allSty:!!c.allSty,askm:c.askm!==false});
 function applyTheme(c){const T=TH[c.theme]||TH.neon,r=document.documentElement.style,a=c.pc||T.a;
  const V={bg:T.bg,p:T.p,p2:T.p2,l:T.l,t:T.t,m:T.m,a,b:T.b,ok:T.ok||'#3ddc97',no:T.no||'#ff6b6b',ap:on(a),ab:on(T.b)};
  for(const k in V)r.setProperty('--'+k,V[k]);r.setProperty('--ls',Math.min(250,Math.max(50,+c.ls||100))/100);
@@ -229,7 +229,7 @@ function viewReq(){
  const all=L(),q=(S.q||'').toLowerCase().trim(),f=q?all.filter(r=>(r.song+' '+r.artist+' '+r.name+' '+(r.style||'')).toLowerCase().includes(q)):all.slice();
  const c={new:[],queue:[],done:[]},cnt={};
  all.forEach(r=>{if(r.status=='new'||r.status=='queue')cnt[key(r)]=(cnt[key(r)]||0)+1});
- const sty=S.cfg.styles||[];if(S.sf&&!sty.includes(S.sf))S.sf='';
+ const sty=S.cfg.allSty?[]:(S.cfg.styles||[]);if(S.sf&&!sty.includes(S.sf))S.sf='';
  f.filter(r=>!S.sf||r.style==S.sf).sort((a,b)=>a.ts-b.ts).forEach(r=>c[colOf(r)].push(r));c.done.reverse();
  const act=all.filter(r=>r.status=='new'||r.status=='queue');
  const sbar=sty.length?`<div class="stys" style="margin-top:0"><button class="sty ${S.sf?'':'on'}" data-a="sf" data-v="">Todos ${act.length}</button>${sty.map(s=>`<button class="sty ${S.sf==s?'on':''}" data-a="sf" data-v="${esc(s)}">${esc(s)} ${act.filter(r=>r.style==s).length}</button>`).join('')}</div>`:'';
@@ -250,7 +250,7 @@ function onAct(e){const t=e.target.closest('button');if(!t)return;
  if(a=='clr'){L().filter(r=>colOf(r)=='done').forEach(r=>mark(r,'del'))}
  else if(a=='notif'){Notification.requestPermission().then(()=>{beep();toast('Alertas ativados')})}
  else if(a=='th'){readForm();S.cfg.theme=t.dataset.v;S.cfg.pc='';changed()}else if(a=='rpc'){readForm();S.cfg.pc='';changed()}else if(a=='rwhite'){readForm();cutWhite(S.cfg.logo).then(d=>{S.cfg.logo=d;changed()})}else if(a=='rlogo'){readForm();S.cfg.logo='';changed()}else if(a=='rbg'){readForm();S.cfg.bg='';changed()}else if(a=='save')saveCfg();else if(a=='mk')mkGist();else if(a=='open'){S.cfg.open=S.cfg.open===false;kv.set('cfg',S.cfg);if(G.id&&G.tok)pushCfg().then(()=>toast(S.cfg.open?'Pedidos abertos':'Pedidos fechados')).catch(()=>toast('Falha ao publicar'))}else if(a=='mute'){S.cfg.mute=!S.cfg.mute;kv.set('cfg',S.cfg)}else if(a=='csv')exportCsv();else if(a=='inst'){if(ipr)ipr.prompt();else toast('No iPhone: Compartilhar > Adicionar à Tela de Início')}else if(a=='pdf')pdfCards();else if(a=='poster')pdfPoster();
- else if(a=='sty+'){addSty(t.dataset.v!==undefined?t.dataset.v:$('#f-sty').value)}else if(a=='sty-'){readForm();(S.cfg.styles||[]).splice(+t.dataset.i,1);changed('Estilos publicados')}else if(a=='sf'){S.sf=t.dataset.v||''}else if(a=='bk')exportBackup();else if(a=='imp')$('#f-imp').click();
+ else if(a=='sty+'){addSty(t.dataset.v!==undefined?t.dataset.v:$('#f-sty').value)}else if(a=='styall'){readForm();S.cfg.allSty=!S.cfg.allSty;changed(S.cfg.allSty?'Todos os estilos liberados':'Estilos publicados')}else if(a=='sty-'){readForm();(S.cfg.styles||[]).splice(+t.dataset.i,1);changed('Estilos publicados')}else if(a=='sf'){S.sf=t.dataset.v||''}else if(a=='bk')exportBackup();else if(a=='imp')$('#f-imp').click();
  else if(a=='copy'){navigator.clipboard.writeText(link()).then(()=>toast('Link copiado'))}
  else{const r=S.reqs.find(x=>x.id==t.dataset.id);if(r)mark(r,a)}
  viewReq()}
@@ -404,12 +404,14 @@ function viewCfg(){const c=S.cfg;
  <label>Link de avaliação do Google</label><input id="f-gr" value="${esc(c.gr)}" placeholder="https://g.page/r/.../review">
  <label>Pedidos</label><select id="f-open"><option value="1" ${c.open!==false?'selected':''}>Abertos</option><option value="0" ${c.open===false?'selected':''}>Fechados</option></select>
  <div class="row"><button class="btn" data-a="save">${ic('check',16)}Salvar e sincronizar</button><button class="btn g" data-a="notif">${ic('bell',16)}Ativar alertas</button></div></div>
- <div class="panel"><h2>${ic('music',20)} Estilos musicais do evento</h2><p style="color:var(--m);margin:6px 0 10px">Combine com o contratante os estilos que vão tocar. O convidado vê esta lista ao abrir o link e precisa escolher um deles ao pedir uma música.</p>
- <div class="stys">${(c.styles||[]).map((s,i)=>`<span class="sty x ro">${esc(s)}<button data-a="sty-" data-i="${i}" title="Remover" aria-label="Remover ${esc(s)}">${ic('x',14)}</button></span>`).join('')||'<span style="color:var(--m)">Nenhum estilo definido: o convidado pode pedir qualquer música.</span>'}</div>
+ <div class="panel"><h2>${ic('music',20)} Estilos musicais do evento</h2><p style="color:var(--m);margin:6px 0 10px">Combine com o contratante os estilos que vão tocar. O convidado vê esta lista ao abrir o link e precisa escolher um deles ao pedir uma música. Marque <b>Todos</b> para liberar qualquer estilo: aí o campo de estilo não aparece para o convidado.</p>
+ <div class="stys"><button class="sty ${c.allSty?'on':''}" data-a="styall" aria-pressed="${c.allSty?'true':'false'}">${c.allSty?ic('check',14):''}Todos</button></div>
+ ${c.allSty?'<p style="color:var(--m);margin:0 0 12px">Todos os estilos liberados: o convidado pede qualquer música, sem escolher estilo.</p>':`<div class="stys">${(c.styles||[]).map((s,i)=>`<span class="sty x ro">${esc(s)}<button data-a="sty-" data-i="${i}" title="Remover" aria-label="Remover ${esc(s)}">${ic('x',14)}</button></span>`).join('')||'<span style="color:var(--m)">Nenhum estilo definido: o convidado pode pedir qualquer música.</span>'}</div>
  <label>Adicionar estilo (separe vários por vírgula)</label><div class="row"><input id="f-sty" maxlength="80" placeholder="Ex.: Sertanejo, Pagode" autocomplete="off"><button class="btn g" data-a="sty+" style="flex:0 0 auto;margin-bottom:12px">${ic('check',16)}Adicionar</button></div>
- <div class="stys" style="margin-top:0">${SUG.filter(x=>!(c.styles||[]).some(y=>y.toLowerCase()==x.toLowerCase())).map(x=>`<button class="sty" data-a="sty+" data-v="${x}">+ ${x}</button>`).join('')}</div>
+ <div class="stys" style="margin-top:0">${SUG.filter(x=>!(c.styles||[]).some(y=>y.toLowerCase()==x.toLowerCase())).map(x=>`<button class="sty" data-a="sty+" data-v="${x}">+ ${x}</button>`).join('')}</div>`}
  <label>Aviso aos convidados (opcional)</label><textarea id="f-rules" rows="2" maxlength="240" placeholder="Ex.: O contratante escolheu estes estilos. Pedidos fora deles não serão tocados.">${esc(c.rules)}</textarea>
  <label>Limite de pedidos por convidado (0 = sem limite)</label><input id="f-maxp" type="number" min="0" max="20" value="${c.maxp||0}">
+ <label>Solicitar número da mesa</label><select id="f-askm"><option value="1" ${c.askm!==false?'selected':''}>Sim, a mesa é obrigatória no pedido</option><option value="0" ${c.askm===false?'selected':''}>Não, o convidado não informa a mesa</option></select>
  <button class="btn" data-a="save">${ic('check',16)}Salvar e sincronizar</button></div>
  <div class="panel"><h2>${ic('palette',20)} Aparência</h2><br><label>Tema (vale para o painel, a tela do convidado e os cartões)</label>
  <div class="ths">${Object.entries(TH).map(([k,T])=>`<button class="th ${(c.theme||'neon')==k?'on':''}" data-a="th" data-v="${k}" style="background:${T.bg};color:${T.t};border-color:${T.a}"><span class="sw" style="background:${T.a}"></span><span class="sw" style="background:${T.b}"></span><b>${T.n}</b></button>`).join('')}</div>
@@ -417,7 +419,7 @@ function viewCfg(){const c=S.cfg;
  <label>Logomarca (aparece no app e nos cartões em PDF)</label><div class="up">${c.logo?`<span class="chip"><img src="${c.logo}" alt=""></span><button class="sm" data-a="rwhite">Remover fundo branco</button><button class="sm no" data-a="rlogo">Remover</button>`:''}<input id="f-logo" type="file" accept="image/*"></div>${c.logo?`<label>Tamanho da logomarca: <b id="lsv">${c.ls||100}%</b></label><input id="f-ls" type="range" min="50" max="250" step="10" value="${c.ls||100}"><p style="color:var(--m);font-size:12px">Vale para o sistema, a tela do convidado e os cartões em PDF. No cartão, a logo cresce até um limite e o QR Code se ajusta para caber.</p>`:''}
  <label>Plano de fundo (imagem)</label><div class="up">${c.bg?`<img class="bgp" src="${c.bg}" alt=""><button class="sm no" data-a="rbg">Remover</button>`:''}<input id="f-bg" type="file" accept="image/*"></div>${c.bg?`<label>Opacidade da imagem de fundo: <b id="bgov">${c.bgo==null?30:c.bgo}%</b></label><input id="f-bgo" type="range" min="5" max="100" step="5" value="${c.bgo==null?30:c.bgo}"><p style="color:var(--m);font-size:12px">Vale para o sistema e para os cartões em PDF. Valores altos reduzem a leitura dos textos.</p>`:''}</div>
  <div class="panel"><h2>${ic('download',20)} Aplicativo e dados</h2><br><p style="color:var(--m);margin-bottom:12px">Instale para abrir em tela cheia, como um aplicativo, e exporte o histórico de pedidos.</p><div class="row"><button class="btn g" data-a="inst">${ic('download',16)}Instalar aplicativo</button><button class="btn g" data-a="csv">${ic('file',16)}Exportar pedidos (CSV)</button></div></div>
- <div class="panel"><h2>${ic('cloud',20)} Backup global</h2><p style="color:var(--m);margin:6px 0 10px">Exporte e importe tudo em um único arquivo: token e ID do Gist, Instagram, WhatsApp, avaliação do Google, nome, frase, tema, logo, fundo, estilos musicais, aviso, limite de pedidos e configurações dos cartões.</p>
+ <div class="panel"><h2>${ic('cloud',20)} Backup global</h2><p style="color:var(--m);margin:6px 0 10px">Exporte e importe tudo em um único arquivo: token e ID do Gist, Instagram, WhatsApp, avaliação do Google, nome, frase, tema, logo, fundo, estilos musicais, aviso, limite de pedidos, mesa e configurações dos cartões.</p>
  <div class="note">O arquivo contém o seu token do GitHub em texto aberto. Guarde em local seguro e não envie a ninguém.</div>
  <label style="display:flex;align-items:center"><input id="bk-req" type="checkbox" checked style="width:auto;margin:0 8px 0 0;padding:0">Incluir os pedidos recebidos</label>
  <div class="row" style="margin-top:12px"><button class="btn g" data-a="bk">${ic('download',16)}Exportar backup</button><button class="btn g" data-a="imp">${ic('file',16)}Importar backup</button></div>
@@ -435,7 +437,7 @@ function sanCfg(d){const hd=v=>/^@?[A-Za-z0-9._]{1,40}$/.test(v||'')?v:'';
   open:d.open!==false,mute:!!d.mute,theme:TH[d.theme]?d.theme:'neon',pc:/^#[0-9a-f]{6}$/i.test(d.pc||'')?d.pc:'',
   logo:safeI(d.logo),ls:Math.min(250,Math.max(50,+d.ls||100)),bg:safeI(d.bg),bgo:d.bgo==null?30:Math.min(100,Math.max(0,+d.bgo||0)),
   phrase:SC(d.phrase,70),tables:Math.min(200,Math.max(1,+d.tables||10)),tagm:d.tagm!==false,
-  styles:cleanSty(d.styles),rules:SC(d.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+d.maxp||0)))}}
+  styles:cleanSty(d.styles),allSty:!!d.allSty,askm:d.askm!==false,rules:SC(d.rules,240),maxp:Math.min(20,Math.max(0,Math.floor(+d.maxp||0)))}}
 async function importBackup(f){let d;
  try{d=JSON.parse(await f.text())}catch{return toast('Erro: arquivo de backup inválido')}
  if(!d||d.app!='pedidos-dj'||!d.cfg||typeof d.cfg!='object')return toast('Erro: este arquivo não é um backup do sistema');
@@ -453,9 +455,9 @@ async function mkGist(){G.tok=$('#f-tok').value.trim();if(!G.tok)return toast('I
  try{const r=await gh('POST','/gists',{description:'Pedidos do DJ',public:false,files:{'config.json':{content:'{}'}}});$('#f-gid').value=r.j.id;toast('Gist criado — salve')}catch(e){toast('Erro '+e.message+' (token válido?)')}}
 function setBrand(){const b=$('#bl');if(b)b.innerHTML=S.cfg.logo?`<span class="chip"><img src="${S.cfg.logo}" alt=""></span>`:ic('headphones',22);const n=$('.brand b');if(n)n.textContent=S.cfg.name||'Pedidos do DJ'}
 function readForm(){const v=i=>{const e=$('#f-'+i);return e?e.value.trim():undefined};
- const o={tok:v('tok'),gid:v('gid'),name:v('name'),ev:v('ev'),tag:v('tag'),ig:v('ig'),gr:v('gr'),wa:v('wa'),wam:v('wam'),rules:v('rules')},op=v('open'),mp=v('maxp');if(op!==undefined)o.open=op=='1';if(mp!==undefined)o.maxp=Math.min(20,Math.max(0,Math.floor(+mp||0)));
+ const o={tok:v('tok'),gid:v('gid'),name:v('name'),ev:v('ev'),tag:v('tag'),ig:v('ig'),gr:v('gr'),wa:v('wa'),wam:v('wam'),rules:v('rules')},op=v('open'),mp=v('maxp'),am=v('askm');if(op!==undefined)o.open=op=='1';if(am!==undefined)o.askm=am=='1';if(mp!==undefined)o.maxp=Math.min(20,Math.max(0,Math.floor(+mp||0)));
  for(const k in o)if(o[k]!==undefined)S.cfg[k]=o[k];G.tok=S.cfg.tok||'';G.id=S.cfg.gid||''}
-const pushCfg=()=>{const c=S.cfg;return gh('PATCH','/gists/'+G.id,{files:{'config.json':{content:JSON.stringify({name:c.name,ev:c.ev,tag:c.tag,ig:url(c.ig),gr:c.gr,wa:waNum(c.wa),wam:c.wam==null?WAM:c.wam,open:c.open,theme:c.theme,pc:c.pc,logo:c.logo,ls:c.ls,bg:c.bg,bgo:c.bgo,styles:c.styles||[],rules:c.rules||'',maxp:c.maxp||0})}}})};
+const pushCfg=()=>{const c=S.cfg;return gh('PATCH','/gists/'+G.id,{files:{'config.json':{content:JSON.stringify({name:c.name,ev:c.ev,tag:c.tag,ig:url(c.ig),gr:c.gr,wa:waNum(c.wa),wam:c.wam==null?WAM:c.wam,open:c.open,theme:c.theme,pc:c.pc,logo:c.logo,ls:c.ls,bg:c.bg,bgo:c.bgo,styles:c.styles||[],allSty:!!c.allSty,askm:c.askm!==false,rules:c.rules||'',maxp:c.maxp||0})}}})};
 async function saveCfg(){readForm();G.et='';await kv.set('cfg',S.cfg);if(!G.id||!G.tok)return toast('Informe token e Gist');
  try{await pushCfg();toast('Salvo e sincronizado');setBrand();sync()}catch(e){toast('Falha ao sincronizar ('+e.message+')')}}
 function changed(m){kv.set('cfg',S.cfg);applyTheme(S.cfg);setBrand();if(S.sec=='cfg')viewCfg();
@@ -464,6 +466,7 @@ async function onChg(e){const i=e.target;try{
  if(i.id=='f-bgo'){readForm();S.cfg.bgo=+i.value;return changed()}
  if(i.id=='f-ls'){readForm();S.cfg.ls=+i.value;return changed()}
  if(i.id=='f-rules'||i.id=='f-maxp'){readForm();return kv.set('cfg',S.cfg)}
+ if(i.id=='f-askm'){readForm();return changed(S.cfg.askm?'Mesa obrigatória no pedido':'Mesa não será solicitada')}
  if(i.id=='f-imp'){const f=i.files[0];i.value='';if(f)await importBackup(f);return}
  if(i.id=='f-pc'){readForm();S.cfg.pc=i.value;return changed()}
  if(i.id=='f-logo'&&i.files[0]){readForm();S.cfg.logo=await readImg(i.files[0],500,'image/png');return changed()}
@@ -501,11 +504,12 @@ async function guestApp(P){
  function draw(){const sig=JSON.stringify([cfg,mine,ready]);if(sig==last)return;last=sig;applyTheme(cfg);
   const open=cfg.open!==false,vals=$$('input').map(i=>i.value);
   if(!cfg.styles.includes(sel))sel='';
-  const sp=cfg.styles.length?`<div class="panel" style="max-width:none"><h3>${ic('music',20)} Estilos desta festa</h3><p class="rules">${open?'Toque no estilo do seu pedido. Músicas fora destes estilos não serão tocadas.':'Estes são os estilos que vão tocar na festa.'}</p>${cfg.rules?`<p class="rules">${esc(cfg.rules)}</p>`:''}<div class="stys">${cfg.styles.map(x=>`<button class="sty ${open?'':'ro'} ${sel==x?'on':''}" data-v="${esc(x)}" ${open?'':'disabled'}>${esc(x)}</button>`).join('')}</div></div>`:(cfg.rules?`<div class="panel" style="max-width:none"><p class="rules">${esc(cfg.rules)}</p></div>`:'');
+  const hs=!cfg.allSty&&cfg.styles.length>0,am=cfg.askm!==false;
+  const sp=hs?`<div class="panel" style="max-width:none"><h3>${ic('music',20)} Estilos desta festa</h3><p class="rules">${open?'Toque no estilo do seu pedido. Músicas fora destes estilos não serão tocadas.':'Estes são os estilos que vão tocar na festa.'}</p>${cfg.rules?`<p class="rules">${esc(cfg.rules)}</p>`:''}<div class="stys">${cfg.styles.map(x=>`<button class="sty ${open?'':'ro'} ${sel==x?'on':''}" data-v="${esc(x)}" ${open?'':'disabled'}>${esc(x)}</button>`).join('')}</div></div>`:(cfg.rules?`<div class="panel" style="max-width:none"><p class="rules">${esc(cfg.rules)}</p></div>`:'');
   $('#app').innerHTML=`<div class="gw"><div class="hero">${cfg.logo?`<img class="lg" src="${cfg.logo}" alt="">`:''}${cfg.ev?`<div class="ev">${esc(cfg.ev)}</div>`:''}
   ${ready?`<h1>${esc(cfg.name||'DJ')}</h1><p>${esc(cfg.tag||'Escolha a próxima música da pista.')}</p>`:'<div class="sk" style="width:60%;height:34px;margin:8px auto"></div><div class="sk" style="width:80%;height:16px;margin:12px auto"></div>'}
   <div style="margin-top:14px"><span class="badge">${open?'<i class="live"></i>Pedidos abertos':ic('lock',14)+'Pedidos fechados'}</span></div></div>
-  ${sp}<div class="panel" style="max-width:none">${open?`<h3>${ic('music',20)} Qual música você quer ouvir?</h3><br>${F('s','Música *','music',80)}${F('a','Artista','mic',60)}${F('n','Seu nome','user',30)}${mesa?`<span class="pill">${ic('pin',15)}Mesa ${esc(mesa)}</span>`:F('m','Mesa (opcional)','pin',6)}<button class="btn w" id="send">${ic('send',18)}Enviar pedido</button>`:`<h3>${ic('lock',20)} Pedidos fechados</h3><p style="color:var(--m);margin-top:6px">Volte em breve. O DJ abre os pedidos durante o evento.</p>`}</div>
+  ${sp}<div class="panel" style="max-width:none">${open?`<h3>${ic('music',20)} Qual música você quer ouvir?</h3><br>${F('s','Música *','music',80)}${F('a','Artista','mic',60)}${F('n','Seu nome','user',30)}${!am?'':mesa?`<span class="pill">${ic('pin',15)}Mesa ${esc(mesa)}</span>`:F('m','Mesa *','pin',6)}<button class="btn w" id="send">${ic('send',18)}Enviar pedido</button>`:`<h3>${ic('lock',20)} Pedidos fechados</h3><p style="color:var(--m);margin-top:6px">Volte em breve. O DJ abre os pedidos durante o evento.</p>`}</div>
   ${my().length?`<div class="panel" style="max-width:none"><h3>${ic('list',20)} Seus pedidos</h3>${my().map(m=>`<div class="li"><span><b>${esc(m.song)}</b><br><small style="color:var(--m)">${esc(m.artist)}</small></span><span class="st ${esc(m.status)}">${ic(SI[m.status]||'clock',14)}${esc(LB[m.status]||'')}</span></div>`).join('')}</div>`:''}
   ${cfg.ig?`<div class="panel gs" style="max-width:none"><div class="qb" id="qi"></div><div><h3>${ic('ig',18)} Me siga</h3><p style="color:var(--m)">Fotos e agenda de eventos</p><br><a class="btn" href="${esc(cfg.ig)}" target="_blank" rel="noopener">${ic('ig',16)}Abrir Instagram</a></div></div>`:''}
   ${cfg.wa?`<div class="panel gs" style="max-width:none"><div class="qb" id="qw"></div><div><h3>${ic('wa',18)} Contrate para o seu evento</h3><p style="color:var(--m)">Fale direto comigo pelo WhatsApp</p><br><a class="btn" href="${esc(waUrl(cfg.wa,cfg.wam))}" target="_blank" rel="noopener">${ic('wa',16)}Chamar no WhatsApp</a></div></div>`:''}
@@ -514,11 +518,13 @@ async function guestApp(P){
   if(cfg.ig)qr($('#qi'),cfg.ig,96);if(cfg.wa)qr($('#qw'),waUrl(cfg.wa,cfg.wam),96);if(cfg.gr)qr($('#qg'),cfg.gr,96);
   const b=$('#send');if(b)b.onclick=send}
  async function send(){const song=$('#s').value.trim();if(!song)return toast('Digite o nome da música');
-  if(cfg.styles.length&&!sel)return toast('Escolha o estilo da música');
+  const am=cfg.askm!==false,tb=mesa||($('#m')?$('#m').value.trim():'');
+  if(!cfg.allSty&&cfg.styles.length&&!sel)return toast('Escolha o estilo da música');
+  if(am&&!tb)return toast('Informe o número da sua mesa');
   const lim=+cfg.maxp||0;if(lim&&my().filter(m=>m.status!='rejected').length>=lim)return toast('Limite de '+lim+' pedidos por pessoa atingido');
   if(Date.now()-lt<30000)return toast('Aguarde alguns segundos para pedir outra');
   const id='r_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const r={id,song:song.slice(0,80),artist:$('#a').value.trim().slice(0,60),name:$('#n').value.trim().slice(0,30),table:mesa||($('#m')?$('#m').value.trim():''),ts:Date.now(),status:'new',style:sel};
+  const r={id,song:song.slice(0,80),artist:$('#a').value.trim().slice(0,60),name:$('#n').value.trim().slice(0,30),table:(am?tb:mesa).slice(0,6),ts:Date.now(),status:'new',style:cfg.allSty?'':sel};
   sending=1;$('#send').disabled=true;
   try{await gh('PATCH','/gists/'+G.id,{files:{[id+'.json']:{content:JSON.stringify(r)}}});
    mine.unshift({id,song:r.song,artist:r.artist,style:r.style,g:G.id,status:'new'});lt=Date.now();await kv.set('mine',mine);await kv.set('last',lt);
